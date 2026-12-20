@@ -1,0 +1,170 @@
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: RailMind AI - Cloud infrastructure for railway analytics
+
+Parameters:
+
+  LatestAmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+
+  InstanceType:
+    Type: String
+    Default: t3.xlarge
+    AllowedValues:
+      - t3.xlarge
+      - t3.2xlarge
+      - m7i.xlarge
+
+Resources:
+
+  RailwayVPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.42.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: RailMind-VPC
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref RailwayVPC
+      InternetGatewayId: !Ref InternetGateway
+
+  RailwaySubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref RailwayVPC
+      CidrBlock: 10.42.1.0/24
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: RailMind-Subnet
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref RailwayVPC
+
+  PublicRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  SubnetAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref RailwaySubnet
+      RouteTableId: !Ref PublicRouteTable
+
+  RailwaySecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: RailMind AI - outbound connections only
+      VpcId: !Ref RailwayVPC
+      SecurityGroupEgress:
+        - IpProtocol: '-1'
+          CidrIp: 0.0.0.0/0
+
+  RailMindInstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+
+  RailMindInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles:
+        - !Ref RailMindInstanceRole
+
+  RailMindInstance:
+    Type: AWS::EC2::Instance
+
+    DependsOn:
+      - PublicRoute
+      - SubnetAssociation
+
+    Properties:
+      ImageId: !Ref LatestAmiId
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !Ref RailMindInstanceProfile
+
+      NetworkInterfaces:
+        - AssociatePublicIpAddress: true
+          DeviceIndex: '0'
+          SubnetId: !Ref RailwaySubnet
+          GroupSet:
+            - !Ref RailwaySecurityGroup
+
+      MetadataOptions:
+        HttpTokens: required
+        HttpEndpoint: enabled
+
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs:
+            VolumeSize: 80
+            VolumeType: gp3
+            Encrypted: true
+            DeleteOnTermination: true
+
+      UserData: !Base64 |
+        #!/bin/bash
+        set -eux
+
+        dnf install -y docker git
+
+        systemctl enable --now docker
+
+        mkdir -p /usr/local/lib/docker/cli-plugins
+
+        curl -fL \
+          https://github.com/docker/compose/releases/download/v5.6.0/docker-compose-linux-x86_64 \
+          -o /usr/local/lib/docker/cli-plugins/docker-compose
+
+        chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+        git clone --depth 1 --branch main \
+          https://github.com/lorenagutierrez2/RailMind-AI.git \
+          /opt/railmind
+
+        cd /opt/railmind
+
+        docker compose up --build -d
+
+      Tags:
+        - Key: Name
+          Value: RailMind-AI
+        - Key: Project
+          Value: RailMind
+
+Outputs:
+
+  InstanceId:
+    Description: RailMind EC2 instance identifier
+    Value: !Ref RailMindInstance
+
+  ApplicationPort:
+    Description: Local port accessed through SSM port forwarding
+    Value: '8502'
+
+  VPCId:
+    Description: RailMind virtual private cloud
+    Value: !Ref RailwayVPC
