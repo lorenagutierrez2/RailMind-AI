@@ -1,0 +1,74 @@
+[
+    {
+        "id": "RENFE_DATA_01",
+        "title": "Renfe Data - Incidencias y avisos",
+        "organization": "Renfe",
+        "source_type": "documentacion_tecnica",
+        "url": "https://data.renfe.com/",
+        "access_date": "2026-12-19",
+        "content": "El portal de datos abiertos de Renfe proporciona información sobre la circulación ferroviaria mediante diferentes conjuntos de datos. Incluye avisos de Cercanías relacionados con alteraciones del servicio, accesibilidad, transporte alternativo e incidencias de infraestructura. Los avisos se actualizan aproximadamente cada 20 segundos en la fuente original."
+    },
+    {
+        "id": "RADAR_01",
+        "title": "RadarDeTrenes - Posiciones y alcance de los datos",
+        "organization": "RadarDeTrenes",
+        "source_type": "documentacion_tecnica",
+        "url": "https://radardetrenes.com/docs",
+        "access_date": "2026-12-19",
+        "content": "RadarDeTrenes reúne información ferroviaria pública procedente de Renfe y Adif. Permite consultar posiciones, circulación, horarios y estadísticas de puntualidad. Las posiciones de Cercanías pueden ser aproximadas. El servicio tiene carácter orientativo y sus datos pueden presentar desfases, errores o interrupciones."
+    },
+    {
+        "id": "RADAR_02",
+        "title": "RadarDeTrenes - Reutilización y atribución",
+        "organization": "RadarDeTrenes",
+        "source_type": "documentacion_tecnica",
+        "url": "https://radardetrenes.com/docs",
+        "access_date": "2026-12-19",
+        "content": "La API pública de RadarDeTrenes permite realizar consultas sin una clave obligatoria. Los proyectos que reutilicen sus datos deben reconocer a Renfe y Adif como fuentes originales y a RadarDeTrenes como intermediario. Se recomienda controlar la frecuencia de las peticiones y utilizar mecanismos de caché."
+    },
+    {
+        "id": "TRENALIA_01",
+        "title": "Trenalia - Posiciones, retrasos e incidencias",
+        "organization": "Trenalia",
+        "source_type": "documentacion_tecnica",
+        "url": "https://trenalia.org/api",
+        "access_date": "2026-12-19",
+        "content": "Trenalia integra posiciones ferroviarias, retrasos y avisos a partir de información pública. Distingue entre posiciones obtenidas mediante GPS y posiciones estimadas. Algunos registros no contienen retrasos disponibles. Sus avisos incluyen información de Adif, Cercanías y estaciones. Los cálculos de impacto de las incidencias son estimaciones, no mediciones definitivas."
+    },
+    {
+        "id": "ADIF_01",
+        "title": "Adif - Declaración sobre la Red",
+        "organization": "Adif",
+        "source_type": "documentacion_institucional",
+        "url": "https://www.adif.es/sobre-adif/declaracion-red",
+        "access_date": "2026-12-19",
+        "content": "La Declaración sobre la Red describe la infraestructura ferroviaria, los requisitos de acceso, los servicios disponibles y los criterios de asignación de capacidad. Constituye una referencia institucional para comprender la organización de la infraestructura y las condiciones bajo las que operan las empresas ferroviarias."
+    },
+    {
+        "id": "BOE_37_01",
+        "title": "Ley 38/2015 - Artículo 37.1",
+        "organization": "Boletín Oficial del Estado",
+        "source_type": "normativa",
+        "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2015-10440#a37",
+        "access_date": "2026-12-19",
+        "content": "El administrador de infraestructuras ferroviarias es la entidad responsable de restablecer la normalidad ante perturbaciones significativas del tráfico ferroviario. También corresponde al administrador de infraestructuras elaborar el plan de contingencias, en el que se identifican los organismos que deben recibir información ante incidentes importantes."
+    },
+    {
+        "id": "BOE_37_02",
+        "title": "Ley 38/2015 - Artículos 37.3 y 37.4",
+        "organization": "Boletín Oficial del Estado",
+        "source_type": "normativa",
+        "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2015-10440#a37",
+        "access_date": "2026-12-19",
+        "content": "Las empresas ferroviarias deben facilitar al administrador de infraestructuras los recursos y la colaboración que este requiera. Ante perturbaciones con posibles consecuencias transfronterizas, corresponde a los administradores de infraestructura compartir información y cooperar entre sí."
+    },
+    {
+        "id": "UE_20_01",
+        "title": "Reglamento UE 2021/782 - Artículo 20",
+        "organization": "Unión Europea",
+        "source_type": "normativa",
+        "url": "https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX%3A32021R0782",
+        "access_date": "2026-12-19",
+        "content": "En caso de retrasos o cancelaciones, las empresas ferroviarias y los gestores de estaciones deben proporcionar información a los viajeros sobre la situación y las previsiones de salida y llegada cuando estén disponibles. El artículo regula también determinadas obligaciones de asistencia ante cancelaciones o retrasos de al menos 60 minutos, sujetas a su ámbito de aplicación y condiciones."
+    }
+]
