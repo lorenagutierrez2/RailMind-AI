@@ -447,3 +447,129 @@ Condiciones de reutilización:
 - https://trenalia.org/api
 - https://trenalia.org/legal
 
+
+## 18. Ejecución mediante Docker Compose
+
+RailMind AI dispone de una arquitectura contenerizada que permite
+reproducir su entorno de ejecución.
+
+### Servicios
+
+| Servicio | Función |
+|---|---|
+| railmind | Aplicación Streamlit, análisis ferroviario, agente y monitorización |
+| ollama | Servicio de inferencia local de modelos de lenguaje |
+| ollama-init | Preparación inicial de los modelos requeridos |
+
+### Requisitos
+
+- Docker.
+- Docker Compose.
+- Conexión a Internet para las descargas iniciales.
+- Recursos suficientes para ejecutar los modelos localmente.
+
+### Arranque
+
+From the repository root:
+
+    docker compose up --build -d
+
+Aplicación disponible en:
+
+http://localhost:8502
+
+Durante el primer arranque se descargan los modelos Llama 3.1 8B
+y BGE-M3. El proceso de inicialización prepara los datos ferroviarios
+si es necesario y construye el índice documental.
+
+### Comprobación de servicios
+
+    docker compose ps -a
+
+### Registros de ejecución
+
+    docker compose logs --tail 100 railmind
+
+### Tests dentro del contenedor
+
+    docker compose exec railmind python -m pytest -q
+
+### Detención
+
+    docker compose down
+
+Los modelos, el índice vectorial y las métricas de monitorización
+se conservan mediante volúmenes persistentes. Los datos ferroviarios
+se almacenan en directorios locales vinculados al contenedor.
+
+## 19. Integración y entrega continua (CI/CD)
+
+El proyecto incluye un pipeline automatizado mediante GitHub Actions,
+definido en:
+
+    .github/workflows/ci-cd.yml
+
+El pipeline realiza las siguientes operaciones:
+
+1. Obtención del código fuente.
+2. Validación de Docker Compose.
+3. Construcción de la imagen Docker.
+4. Ejecución de los tests automatizados.
+5. Comprobación HTTP del arranque de Streamlit.
+6. Publicación de la imagen en GitHub Container Registry
+   tras los cambios en la rama main.
+
+El registro de imágenes utilizado es:
+
+    ghcr.io/lorenagutierrez2/railmind-ai
+
+Las imágenes se versionan mediante la etiqueta latest y el
+identificador del commit correspondiente.
+
+El pipeline implementa integración continua y distribución
+automatizada de artefactos, sin realizar un despliegue automático
+en un entorno de producción.
+
+## 20. Infraestructura como código (IaC)
+
+Se incluye una propuesta de infraestructura reproducible en AWS
+mediante CloudFormation:
+
+    infra/railmind-aws.yaml
+
+La plantilla define:
+
+- Virtual Private Cloud (VPC).
+- Subred y conectividad de red.
+- Instancia Amazon EC2.
+- Security Group sin reglas de entrada públicas.
+- Roles y permisos IAM para AWS Systems Manager.
+- Almacenamiento persistente cifrado.
+- Inicialización automatizada de Docker y de la aplicación.
+
+La validación estática se realiza mediante cfn-lint y GitHub Actions:
+
+    .github/workflows/iac-validation.yml
+
+La infraestructura se presenta como propuesta de despliegue.
+No se han aprovisionado recursos reales en AWS.
+
+## 21. Observabilidad y limitaciones operativas
+
+El sistema incorpora monitorización de peticiones, errores,
+rechazos, latencia, consumo de tokens y calidad de los datos.
+
+La inferencia local depende de los recursos disponibles en el
+equipo. La ejecución de modelos de lenguaje mediante CPU puede
+presentar tiempos de respuesta elevados.
+
+Los guardrails validan las consultas y las respuestas, restringen
+las referencias externas no autorizadas y pueden solicitar la
+reformulación de una respuesta antes de entregarla al usuario.
+
+Estas validaciones complementan, pero no garantizan por sí solas,
+la exactitud semántica de todas las respuestas del modelo.
+
+RailMind AI es un prototipo académico de análisis y apoyo a la
+decisión. No constituye un sistema operativo de control de la
+circulación ferroviaria ni sustituye a los operadores autorizados.

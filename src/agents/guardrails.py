@@ -13,17 +13,14 @@ def validate_question(question: str) -> str:
     """Valida la consulta antes de enviarla al agente."""
 
     if not isinstance(question, str):
-
         raise ValueError("La consulta debe ser texto.")
 
     question = question.strip()
 
     if not question:
-
         raise ValueError("La consulta no puede estar vacía.")
 
     if len(question) > MAX_QUESTION_LENGTH:
-
         raise ValueError(
             "La consulta supera la longitud permitida."
         )
@@ -39,7 +36,6 @@ def validate_question(question: str) -> str:
     for pattern in injection_patterns:
 
         if re.search(pattern, question, re.IGNORECASE):
-
             raise ValueError(
                 "Consulta rechazada por las reglas de seguridad."
             )
@@ -67,7 +63,8 @@ def validate_references(response: str) -> Tuple[bool, str]:
 
     detected_urls = re.findall(
         r"https?://[^\s<>\]\)\"']+",
-        response
+        response,
+        flags=re.IGNORECASE
     )
 
     unknown_urls = [
@@ -81,13 +78,14 @@ def validate_references(response: str) -> Tuple[bool, str]:
 
         return False, (
             "La respuesta contiene enlaces externos no autorizados. "
-            "No cites Wikipedia ni otras fuentes que no hayan "
-            "sido proporcionadas por las herramientas ferroviarias. "
-            "Para consultas de datos, identifica la herramienta "
-            "utilizada, la fuente de los datos y el método de análisis. "
-            "No inventes referencias ni causas de los retrasos. "
-            "Reformula la respuesta utilizando únicamente "
-            "la evidencia disponible."
+            "Reformula la respuesta eliminando TODAS las URL "
+            "y enlaces web del texto. No sustituyas esos enlaces "
+            "por otros. Para consultas estadísticas, indica solamente "
+            "la fuente de los datos, la herramienta utilizada "
+            "y el método de análisis. Para consultas documentales, "
+            "utiliza los identificadores de los documentos recuperados "
+            "entre corchetes. El sistema añadirá automáticamente "
+            "las referencias verificadas. No inventes información."
         )
 
     cited_ids = re.findall(
@@ -98,7 +96,6 @@ def validate_references(response: str) -> Tuple[bool, str]:
     cited_ids = list(dict.fromkeys(cited_ids))
 
     if not cited_ids:
-
         return True, response
 
     unknown_ids = [
@@ -113,6 +110,9 @@ def validate_references(response: str) -> Tuple[bool, str]:
             "La respuesta contiene identificadores documentales "
             "que no existen en la base de conocimiento: "
             + ", ".join(unknown_ids)
+            + ". Utiliza exclusivamente los identificadores "
+            "de los documentos recuperados por search_knowledge. "
+            "No generes enlaces web."
         )
 
     references = []
@@ -143,7 +143,6 @@ def validate_output(output: TaskOutput) -> Tuple[bool, Any]:
     response = output.raw.strip()
 
     if not response:
-
         return False, "La respuesta no puede estar vacía."
 
     sensitive_pattern = (
@@ -155,7 +154,6 @@ def validate_output(output: TaskOutput) -> Tuple[bool, Any]:
         response,
         re.IGNORECASE
     ):
-
         return False, (
             "La respuesta no debe incluir credenciales."
         )
@@ -163,7 +161,6 @@ def validate_output(output: TaskOutput) -> Tuple[bool, Any]:
     valid, result = validate_references(response)
 
     if not valid:
-
         return False, result
 
     return True, result
