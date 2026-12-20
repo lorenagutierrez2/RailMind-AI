@@ -1,0 +1,98 @@
+name: RailMind AI - CI/CD
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: railmind-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI_IMAGE: railmind-ai:ci
+
+jobs:
+
+  validation:
+
+    name: Build, Test and Publish
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 30
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            --label org.opencontainers.image.source="https://github.com/${GITHUB_REPOSITORY}" \
+            -t "$CI_IMAGE" .
+
+      - name: Run automated tests
+        run: |
+          docker run --rm "$CI_IMAGE" python -m pytest -v
+
+      - name: Streamlit startup smoke test
+        run: |
+          docker run -d \
+            --name railmind-smoke \
+            -p 127.0.0.1:8501:8501 \
+            "$CI_IMAGE"
+
+          trap 'docker rm -f railmind-smoke' EXIT
+
+          for attempt in $(seq 1 30); do
+
+            if curl --fail --silent \
+              http://127.0.0.1:8501/_stcore/health; then
+
+              echo "Streamlit health check passed."
+              exit 0
+
+            fi
+
+            sleep 3
+
+          done
+
+          docker logs railmind-smoke
+          exit 1
+
+      - name: Publish image to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+
+          echo "$GHCR_TOKEN" | docker login ghcr.io \
+            -u "$GITHUB_ACTOR" \
+            --password-stdin
+
+          docker tag "$CI_IMAGE" "$IMAGE:latest"
+          docker tag "$CI_IMAGE" "$IMAGE:$GITHUB_SHA"
+
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:$GITHUB_SHA"

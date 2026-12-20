@@ -1,0 +1,59 @@
+name: railmind-ai
+
+services:
+
+  ollama:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: "0.0.0.0:11434"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  ollama-init:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: "http://ollama:11434"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        ollama show llama3.1:8b >/dev/null 2>&1 || ollama pull llama3.1:8b
+        ollama show bge-m3 >/dev/null 2>&1 || ollama pull bge-m3
+        echo "Modelos preparados correctamente."
+
+  railmind:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: railmind-ai:local
+    environment:
+      LLM_MODEL: "ollama/llama3.1:8b"
+      OLLAMA_BASE_URL: "http://ollama:11434"
+    depends_on:
+      ollama-init:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8502:8501"
+    volumes:
+      - ./data/raw:/app/data/raw
+      - ./data/processed:/app/data/processed
+      - chroma_data:/app/data/knowledge_base/chroma_db
+      - metrics_data:/app/logs
+    command: ["python", "-m", "src.bootstrap"]
+    healthcheck:
+      start_period: 5m
+
+volumes:
+  ollama_models:
+  chroma_data:
+  metrics_data:
